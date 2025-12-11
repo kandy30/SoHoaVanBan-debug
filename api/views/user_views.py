@@ -17,7 +17,7 @@ class CreateUserView(APIView):
     """
 
     authentication_classes = [JWTAuthentication]
-    # permission_classes = [IsAuthenticated, IsAdmin]
+    permission_classes = [IsAuthenticated, IsAdmin]
 
     def post(self, request):
         serializer = UserSerializer(data=request.data)
@@ -47,7 +47,7 @@ class ListUsersView(APIView):
     """
 
     authentication_classes = [JWTAuthentication]
-    # permission_classes = [IsAuthenticated, IsAdmin]
+    permission_classes = [IsAuthenticated, IsAdmin]
 
     def get(self, request):
         users = User.objects.all()
@@ -61,7 +61,7 @@ class RetrieveUserView(APIView):
     """
 
     authentication_classes = [JWTAuthentication]
-    # permission_classes = [IsAuthenticated, IsAdmin]
+    permission_classes = [IsAuthenticated, IsAdmin]
 
     def get(self, request, pk):
         try:
@@ -81,7 +81,7 @@ class UpdateUserView(APIView):
     """
 
     authentication_classes = [JWTAuthentication]
-    # permission_classes = [IsAuthenticated, IsAdmin]
+    permission_classes = [IsAuthenticated, IsAdmin]
 
     def put(self, request, pk):
         try:
@@ -107,7 +107,7 @@ class DeleteUserView(APIView):
     """
 
     authentication_classes = [JWTAuthentication]
-    # permission_classes = [IsAuthenticated, IsAdmin]
+    permission_classes = [IsAuthenticated, IsAdmin]
 
     def delete(self, request, pk):
         try:

@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from api.auth import JWTAuthentication
-from api.permissions import IsAdmin
+from api.permissions import IsAdmin,IsEmployee
 from api.models.document import Document
 from django.db.models import Q
 from api.serializers.document_serializer import DocumentSerializer
@@ -11,7 +11,7 @@ from api.serializers.document_serializer import DocumentSerializer
 
 class CreateDocumentView(APIView):
     authentication_classes = [JWTAuthentication]
-    #permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsEmployee]
 
     def post(self, request):
         serializer = DocumentSerializer(data=request.data)
@@ -23,7 +23,7 @@ class CreateDocumentView(APIView):
 
 class ListDocumentsView(APIView):
     authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsEmployee]
 
     def get(self, request):
         documents = Document.objects.all().order_by("-created_at")
@@ -33,7 +33,7 @@ class ListDocumentsView(APIView):
 
 class RetrieveDocumentView(APIView):
     authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsEmployee]
 
     def get(self, request, pk):
         try:
@@ -46,7 +46,7 @@ class RetrieveDocumentView(APIView):
 
 class UpdateDocumentView(APIView):
     authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsEmployee]
 
     def put(self, request, pk):
         try:
@@ -76,7 +76,6 @@ class DeleteDocumentView(APIView):
 
 class FilterDocumentsView(APIView):
     authentication_classes = [JWTAuthentication]
-    # permission_classes = [IsAuthenticated]
 
     def get(self, request):
         keyword = request.GET.get("keyword")

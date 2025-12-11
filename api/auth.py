@@ -42,23 +42,3 @@ class JWTAuthentication(BaseAuthentication):
             raise AuthenticationFailed("Không tìm thấy người dùng")
 
         return (user, token)
-
-
-def generate_jwt(user, expire_hours: int = 12) -> str:
-    """
-    Tạo JWT token cho user
-    """
-    payload = {
-        "user_id": user.id,
-        "email": user.email,
-        "role": getattr(user, "role", None),
-        "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=expire_hours),
-        "iat": datetime.datetime.utcnow(),
-    }
-
-    secret = getattr(settings, "JWT_SECRET", settings.SECRET_KEY)
-    token = jwt.encode(payload, secret, algorithm="HS256")
-
-    if isinstance(token, bytes):  # PyJWT v1.x trả về bytes
-        token = token.decode("utf-8")
-    return token

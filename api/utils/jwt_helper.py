@@ -28,20 +28,3 @@ def create_access_token(user_id: str, role: str, expire_hours: int = None) -> st
     if isinstance(token, bytes):
         token = token.decode("utf-8")
     return token
-
-
-def decode_token(token: str) -> dict | None:
-    """
-    Giải mã JWT token. Trả về payload nếu hợp lệ,
-    None nếu token hết hạn hoặc không hợp lệ.
-    """
-    secret = getattr(settings, "JWT_SECRET", settings.SECRET_KEY)
-    try:
-        payload = jwt.decode(token, secret, algorithms=["HS256"])
-        return payload
-    except jwt.ExpiredSignatureError:
-        # Token hết hạn
-        return None
-    except jwt.InvalidTokenError:
-        # Token không hợp lệ
-        return None

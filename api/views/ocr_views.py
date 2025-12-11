@@ -1,10 +1,16 @@
 import os
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from api.auth import JWTAuthentication
+from api.permissions import IsEmployee
 from rest_framework import status
 from api.storage.ocr_service import OCRService
 
 class OCRProcessView(APIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated, IsEmployee]
+
     def post(self, request):
         file = request.FILES.get("file")
         if not file:

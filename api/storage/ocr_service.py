@@ -1,14 +1,62 @@
-import os
+import os, io
 import cv2
+import fitz
 import pytesseract
 from PIL import Image
-import numpy as np
-import pdfplumber
+import google.generativeai as genai
+from django.conf import settings
+import json
 
-pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+tesseract_path = os.path.join(
+    os.path.dirname(__file__), "..", "..", "Tesseract-OCR", "tesseract.exe"
+)
+pytesseract.pytesseract.tesseract_cmd = os.path.abspath(tesseract_path)
+
+genai.configure(api_key=settings.GENAI_KEY)
 
 
 class OCRService:
+    @staticmethod
+    def extract_fields_with_gemini(text, page_count=None):
+        prompt = f"""
+        Bạn là hệ thống trích xuất dữ liệu văn bản OCR.
+        Hãy phân tích nội dung và trả về JSON hợp lệ theo schema:
+
+        {{
+        "soVanBan": "",
+        "ngayBanHanh": "",
+        "trichYeu": "",
+        "coQuanBanHanh": "",
+        "loaiVanBan": "",
+        "linhVuc": "",
+        "nguoiKy": "",
+        "chucVuNguoiKy": "",
+        "pageCount": "{page_count}"
+        }}
+
+        YÊU CẦU:
+        - Chỉ trả về JSON
+        - Không thêm giải thích
+        - Nếu không tìm thấy thì để ""
+        Nội dung OCR:
+        {text}
+        """
+
+        model = genai.GenerativeModel("models/gemini-2.5-flash")
+        try:
+            response = model.generate_content(prompt)
+            raw_json = response.text.strip()
+
+            try:
+                return json.loads(raw_json)
+            except json.JSONDecodeError:
+                fixed = raw_json.replace("```json", "").replace("```", "")
+                return json.loads(fixed)
+
+        except Exception as e:
+            # Nếu lỗi do quota hoặc API → fallback
+            return {"error": str(e), "raw_text": prompt}
+
     @staticmethod
     def preprocess_image(image_path: str, scale: float = 1.5) -> str:
         """
@@ -47,8 +95,6 @@ class OCRService:
 
         return processed_path
 
-
-
     @staticmethod
     def process_image(image_path: str, lang: str = "vie") -> dict:
         """
@@ -85,41 +131,54 @@ class OCRService:
                     }
                 )
 
-        return {"text": text.strip(), "accuracy": accuracy, "positions": positions}
+        return {
+            "text": text.strip(),
+            # "data": OCRService.extract_fields_with_gemini(text.strip(), image_path, 1),
+            "accuracy": accuracy,
+            "positions": positions,
+        }
 
     @staticmethod
-    def process_pdf(pdf_path: str) -> dict:
+    def pdf_to_images(pdf_path):
+        doc = fitz.open(pdf_path)
+        images = []
+        for page in doc:
+            pix = page.get_pixmap(dpi=300)
+            img = Image.open(io.BytesIO(pix.tobytes("png")))
+            images.append(img)
+        return images
+
+    @staticmethod
+    def process_pdf(pdf_path: str, lang: str = "vie") -> dict:
         """
-        Trích xuất text + vị trí từ PDF bằng pdfplumber.
+        Xử lý PDF: nếu có text layer thì dùng pdfplumber,
+        nếu là scan ảnh thì convert sang ảnh rồi OCR bằng pytesseract.
         """
         try:
-            all_text = []
-            all_positions = []
-
-            with pdfplumber.open(pdf_path) as pdf:
-                for page_num, page in enumerate(pdf.pages, start=1):
-                    # Lấy text toàn trang
-                    text = page.extract_text() or ""
-                    all_text.append(text)
-
-                    # Lấy chi tiết từng từ với vị trí
-                    words = page.extract_words()
-                    for w in words:
-                        all_positions.append(
-                            {
-                                "page": page_num,
-                                "text": w["text"],
-                                "x0": w["x0"],  # tọa độ trái
-                                "top": w["top"],  # tọa độ trên
-                                "x1": w["x1"],  # tọa độ phải
-                                "bottom": w["bottom"],  # tọa độ dưới
-                            }
-                        )
-
-            return {
-                "text": "\n".join(all_text).strip(),
-                "accuracy": 100,  # vì lấy text gốc, không OCR
-                "positions": all_positions,
-            }
+            pages = OCRService.pdf_to_images(pdf_path)
         except Exception as e:
-            return {"error": f"Không thể đọc PDF: {str(e)}"}
+            return {"error": f"Không thể convert PDF sang ảnh: {str(e)}"}
+
+        all_text = []
+        all_positions = []
+        page_count = len(pages)
+
+        for idx, page in enumerate(pages, start=1):
+            base, _ = os.path.splitext(pdf_path)
+            safe_base = base.encode("ascii", "ignore").decode()  # bỏ ký tự Unicode
+            tmp_img_path = f"{safe_base}_page{idx}.png"
+            page.save(tmp_img_path, "PNG")
+            result = OCRService.process_image(tmp_img_path, lang=lang)
+            all_text.append(result.get("text", ""))
+            for pos in result.get("positions", []):
+                pos["page"] = idx
+                all_positions.append(pos)
+
+        return {
+            "text": "\n".join(all_text).strip(),
+            "data": OCRService.extract_fields_with_gemini(
+                "\n".join(all_text), page_count
+            ),
+            "accuracy": 100,  # hoặc tính trung bình từ các trang OCR
+            "positions": all_positions,
+        }

@@ -7,6 +7,9 @@ load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "supersecretkey")
+
+GENAI_KEY = "AIzaSyCoA2E-i1mECzUA0MQfQPbiQPuaofi3cLM"
+
 DEBUG = True
 ALLOWED_HOSTS = ["*"]
 
@@ -70,8 +73,5 @@ USE_TZ = True
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
-
-STATIC_URL = "/static/"
-STATICFILES_DIRS = [os.path.join(BASE_DIR, "staticfiles")]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
