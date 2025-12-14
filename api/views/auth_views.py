@@ -69,8 +69,7 @@ class LogoutView(APIView):
 
     def post(self, request):
         # Nếu bạn dùng session để lưu token thì xoá session
-        request.session.pop("access_token", None)
-
+        request.session.flush()  
         return Response(
             {"message": "Đăng xuất thành công"},
             status=status.HTTP_200_OK

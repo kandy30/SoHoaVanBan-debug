@@ -11,6 +11,7 @@ class User(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     username = models.CharField(max_length=50, unique=True)
+    email = models.CharField(max_length=50)
     password = models.CharField(max_length=255)  # stored hashed
     full_name = models.CharField(max_length=100, blank=True, null=True)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='employee')

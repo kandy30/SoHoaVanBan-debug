@@ -8,8 +8,8 @@ from api.utils.validator import validate_username, validate_password
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["id", "username", "password", "full_name", "role"]
-        extra_kwargs = {"password": {"write_only": True}}
+        fields = "__all__"
+        read_only_fields = ["created_at", "updated_at"]
 
     def validate_username(self, value):
         # dùng validator riêng

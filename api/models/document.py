@@ -23,8 +23,9 @@ class Document(models.Model):
     full_text = models.TextField(null=True, blank=True)
 
     status = models.CharField(max_length=50, choices=STATUS_CHOICES, default="draft")
-    # effective_start_date = models.DateField(null=True, blank=True)
-    # effective_end_date = models.DateField(null=True, blank=True)
+    
+    effective_start_date = models.DateField(null=True, blank=True)
+    effective_end_date = models.DateField(null=True, blank=True)
 
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="docs_created")
     updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="docs_updated")
